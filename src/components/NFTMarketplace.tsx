@@ -20,7 +20,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { type NFT, type User } from "../types/nft";
-import { Wallet, ShoppingCart, Tag, Grid3X3 } from "lucide-react";
+import { ShoppingCart, Tag, Grid3X3 } from "lucide-react";
+import {
+  ConnectButton,
+  useCurrentAccount,
+  useSuiClient,
+} from "@mysten/dapp-kit";
+import {
+  useGetMarketPlaceNFT,
+  useGetOwnedRookie,
+} from "@/hooks/queries/use-rookie";
 
 // Mock data - in a real app, this would come from your blockchain/API
 const mockUser: User = {
@@ -111,15 +120,19 @@ export function NFTMarketplace() {
     );
   };
 
+  const suiClient = useSuiClient();
+  const account = useCurrentAccount();
+  const { data: ownedRookieNFT } = useGetOwnedRookie(
+    suiClient,
+    account?.address,
+  );
+  const { data: marketPlaceNFT } = useGetMarketPlaceNFT(suiClient);
   return (
     <div className="container mx-auto p-6">
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-4xl font-bold">NFT Marketplace</h1>
         <div className="flex items-center gap-2">
-          <Wallet className="h-5 w-5" />
-          <span className="text-sm text-muted-foreground">
-            {currentUser.address}
-          </span>
+          <ConnectButton />
         </div>
       </div>
 
@@ -147,21 +160,20 @@ export function NFTMarketplace() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {marketplaceNFTs.map((nft) => (
+            {marketPlaceNFT?.map((nft) => (
               <Card
                 key={nft.id}
                 className="overflow-hidden hover:shadow-lg transition-shadow"
               >
                 <div className="aspect-square overflow-hidden">
                   <img
-                    src={nft.image}
+                    src={nft.img_url.length ? nft.img_url : "/placeholder.svg"}
                     alt={nft.name}
                     className="w-full h-full object-cover hover:scale-105 transition-transform"
                   />
                 </div>
                 <CardHeader className="pb-2">
                   <CardTitle className="text-lg">{nft.name}</CardTitle>
-                  <CardDescription>{nft.description}</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="flex items-center justify-between mb-4">
@@ -193,88 +205,97 @@ export function NFTMarketplace() {
             <p className="text-muted-foreground">Manage your owned NFTs</p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {userOwnedNFTs.map((nft) => (
-              <Card key={nft.id} className="overflow-hidden">
-                <div className="aspect-square overflow-hidden">
-                  <img
-                    src={nft.image}
-                    alt={nft.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-lg">{nft.name}</CardTitle>
-                  <CardDescription>{nft.description}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="flex items-center justify-between mb-4">
-                    <Badge variant={nft.isListed ? "default" : "outline"}>
-                      {nft.isListed
-                        ? `Listed for ${nft.price} ETH`
-                        : "Not Listed"}
-                    </Badge>
+            {ownedRookieNFT?.map((nft) => {
+              const nftIndex =
+                marketPlaceNFT?.findIndex((nft) => nft.id === nft.id) || 0;
+
+              const isListed = nftIndex > 0;
+              return (
+                <Card key={nft.id} className="overflow-hidden">
+                  <div className="aspect-square overflow-hidden">
+                    <img
+                      src={
+                        nft.img_url.length ? nft.img_url : "/placeholder.svg"
+                      }
+                      alt={nft.name}
+                      className="w-full h-full object-cover"
+                    />
                   </div>
-                  {!nft.isListed ? (
-                    <Dialog>
-                      <DialogTrigger asChild>
-                        <Button
-                          onClick={() => setSelectedNFT(nft)}
-                          className="w-full"
-                        >
-                          List for Sale
-                        </Button>
-                      </DialogTrigger>
-                      <DialogContent>
-                        <DialogHeader>
-                          <DialogTitle>List NFT for Sale</DialogTitle>
-                          <DialogDescription>
-                            Set a price for your NFT to list it on the
-                            marketplace
-                          </DialogDescription>
-                        </DialogHeader>
-                        <div className="space-y-4">
-                          <div>
-                            <Label htmlFor="price">Price (ETH)</Label>
-                            <Input
-                              id="price"
-                              type="number"
-                              step="0.1"
-                              placeholder="Enter price in ETH"
-                              value={listingPrice}
-                              onChange={(e) => setListingPrice(e.target.value)}
-                            />
-                          </div>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-lg">{nft.name}</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex items-center justify-between mb-4">
+                      <Badge variant={isListed ? "default" : "outline"}>
+                        {isListed
+                          ? `Listed for ${marketPlaceNFT?.[nftIndex].price || 0} SUI`
+                          : "Not Listed"}
+                      </Badge>
+                    </div>
+                    {!isListed ? (
+                      <Dialog>
+                        <DialogTrigger asChild>
                           <Button
-                            onClick={() => {
-                              if (selectedNFT && listingPrice) {
-                                handleListNFT(
-                                  selectedNFT.id,
-                                  parseFloat(listingPrice),
-                                );
-                              }
-                            }}
+                            onClick={() => setSelectedNFT(nft)}
                             className="w-full"
-                            disabled={
-                              !listingPrice || parseFloat(listingPrice) <= 0
-                            }
                           >
-                            List NFT
+                            List for Sale
                           </Button>
-                        </div>
-                      </DialogContent>
-                    </Dialog>
-                  ) : (
-                    <Button
-                      onClick={() => handleDelistNFT(nft.id)}
-                      variant="outline"
-                      className="w-full"
-                    >
-                      Delist NFT
-                    </Button>
-                  )}
-                </CardContent>
-              </Card>
-            ))}
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>List NFT for Sale</DialogTitle>
+                            <DialogDescription>
+                              Set a price for your NFT to list it on the
+                              marketplace
+                            </DialogDescription>
+                          </DialogHeader>
+                          <div className="space-y-4">
+                            <div>
+                              <Label htmlFor="price">Price (ETH)</Label>
+                              <Input
+                                id="price"
+                                type="number"
+                                step="0.1"
+                                placeholder="Enter price in ETH"
+                                value={listingPrice}
+                                onChange={(e) =>
+                                  setListingPrice(e.target.value)
+                                }
+                              />
+                            </div>
+                            <Button
+                              onClick={() => {
+                                if (selectedNFT && listingPrice) {
+                                  handleListNFT(
+                                    selectedNFT.id,
+                                    parseFloat(listingPrice),
+                                  );
+                                }
+                              }}
+                              className="w-full"
+                              disabled={
+                                !listingPrice || parseFloat(listingPrice) <= 0
+                              }
+                            >
+                              List NFT
+                            </Button>
+                          </div>
+                        </DialogContent>
+                      </Dialog>
+                    ) : (
+                      <Button
+                        onClick={() => handleDelistNFT(nft.id)}
+                        variant="outline"
+                        className="w-full"
+                      >
+                        Delist NFT
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
           {userOwnedNFTs.length === 0 && (
             <div className="text-center py-12">

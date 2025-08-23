@@ -1,13 +1,14 @@
 export interface NFT {
   id: string;
+  creator: string;
   name: string;
-  description: string;
-  image: string;
-  owner: string;
-  price?: number;
-  isListed: boolean;
-  createdAt: Date;
+  img_url: string;
 }
+
+export type Listing = NFT & {
+  price: number;
+  owner: string;
+};
 
 export interface User {
   id: string;
