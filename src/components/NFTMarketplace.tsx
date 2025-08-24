@@ -27,6 +27,7 @@ import {
   useSuiClient,
 } from "@mysten/dapp-kit";
 import {
+  useBuyRookieNFT,
   useDelistRookieNFT,
   useGetMarketPlaceNFT,
   useGetOwnedRookie,
@@ -38,14 +39,11 @@ export function NFTMarketplace() {
   const suiClient = useSuiClient();
   const account = useCurrentAccount();
   const queryClient = useQueryClient();
-  console.log({ queryClient });
   const { data: ownedRookieNFT } = useGetOwnedRookie(
     suiClient,
     account?.address,
   );
   const { data: marketPlaceNFT } = useGetMarketPlaceNFT(suiClient);
-
-  console.log({ ownedRookieNFT, marketPlaceNFT });
 
   const [listingPrice, setListingPrice] = useState<string>("");
   const [selectedNFT, setSelectedNFT] = useState<NFT | null>(null);
@@ -81,7 +79,17 @@ export function NFTMarketplace() {
     );
   };
 
-  const handleBuyNFT = (nftId: string) => {
+  const [payment, setPayment] = useState<string>("");
+  const { mutateAsync: buy } = useBuyRookieNFT(suiClient);
+  const handleBuyNFT = async (nftId: string) => {
+    if (!account) return;
+
+    const value = BigInt(Math.floor(+payment * 10 ** 9));
+    await buy({
+      rookieNFTID: nftId,
+      recipient: account.address,
+      payment: value,
+    });
     setNfts((prev) =>
       prev.map((nft) =>
         nft.id === nftId
@@ -161,10 +169,18 @@ export function NFTMarketplace() {
                   </div>
                   <Button
                     onClick={() => handleBuyNFT(nft.id)}
-                    className="w-full"
+                    className="w-full mb-4"
                   >
                     Buy Now
                   </Button>
+                  <Input
+                    id="payment"
+                    type="number"
+                    step="0.0001"
+                    placeholder="Enter price in SUI"
+                    value={payment}
+                    onChange={(e) => setPayment(e.target.value)}
+                  />
                 </CardContent>
               </Card>
             ))}

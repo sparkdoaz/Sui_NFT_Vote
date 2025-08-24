@@ -243,18 +243,8 @@ export const useBuyRookieNFT = (suiClient: SuiClient) => {
       recipient: string;
     }) => {
       const tx = new Transaction();
-
-      const suiCoin = tx.splitCoins(tx.gas, [payment]);
-      const nft = tx.moveCall({
-        target: `${PUBLISHED_AT}::lesson_one::buy`,
-        arguments: [
-          tx.object(NFT_MARKET_PLACE_ID),
-          tx.object(rookieNFTID),
-          suiCoin,
-        ],
-      });
-
-      tx.transferObjects([nft], recipient);
+    
+      // TODO
 
       await signAndExecuteTransaction({ transaction: tx });
 
