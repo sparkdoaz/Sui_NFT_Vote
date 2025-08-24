@@ -1,4 +1,5 @@
 import "./App.css";
+import { Toaster } from "@/components/ui/sonner";
 import { NFTMarketplace } from "./components/NFTMarketplace";
 import {
   createNetworkConfig,
@@ -13,15 +14,15 @@ const { networkConfig } = createNetworkConfig({
 });
 
 const queryClient = new QueryClient();
-
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
       <SuiClientProvider networks={networkConfig} defaultNetwork="testnet">
-        <WalletProvider>
+        <WalletProvider autoConnect>
           <div className="min-h-screen bg-background">
             <NFTMarketplace />
           </div>
+          <Toaster />
         </WalletProvider>
       </SuiClientProvider>
     </QueryClientProvider>

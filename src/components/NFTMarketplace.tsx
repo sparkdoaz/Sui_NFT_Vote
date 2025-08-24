@@ -27,23 +27,36 @@ import {
   useSuiClient,
 } from "@mysten/dapp-kit";
 import {
+  useDelistRookieNFT,
   useGetMarketPlaceNFT,
   useGetOwnedRookie,
+  useListRookieNFT,
 } from "@/hooks/queries/use-rookie";
+import { useQueryClient } from "@tanstack/react-query";
 
 export function NFTMarketplace() {
   const suiClient = useSuiClient();
   const account = useCurrentAccount();
+  const queryClient = useQueryClient();
+  console.log({ queryClient });
   const { data: ownedRookieNFT } = useGetOwnedRookie(
     suiClient,
     account?.address,
   );
   const { data: marketPlaceNFT } = useGetMarketPlaceNFT(suiClient);
+
+  console.log({ ownedRookieNFT, marketPlaceNFT });
+
   const [listingPrice, setListingPrice] = useState<string>("");
   const [selectedNFT, setSelectedNFT] = useState<NFT | null>(null);
   const [nft, setNfts] = useState<NFT[]>([]);
 
-  const handleListNFT = (nftId: string, price: number) => {
+  const { mutateAsync: listRookieNFT } = useListRookieNFT(suiClient);
+  const handleListNFT = async (nftId: string, price: number) => {
+    await listRookieNFT({
+      rookieNFTID: nftId,
+      price: BigInt(Math.floor(price * 10 ** 9)),
+    });
     setNfts((prev) =>
       prev.map((nft) =>
         nft.id === nftId ? { ...nft, isListed: true, price } : nft,
@@ -53,7 +66,14 @@ export function NFTMarketplace() {
     setSelectedNFT(null);
   };
 
-  const handleDelistNFT = (nftId: string) => {
+  const { mutateAsync: delistRookieNFT } = useDelistRookieNFT(suiClient);
+  const handleDelistNFT = async (nftId: string) => {
+    if (!account) return;
+
+    await delistRookieNFT({
+      rookieNFTID: nftId,
+      recipient: account.address,
+    });
     setNfts((prev) =>
       prev.map((nft) =>
         nft.id === nftId ? { ...nft, isListed: false, price: undefined } : nft,
@@ -76,11 +96,10 @@ export function NFTMarketplace() {
     );
   };
 
-  const listedNFTID = useMemo(() => {
-    const ownedRookieNFTIDSet = new Set(ownedRookieNFT?.map((nft) => nft.id));
-    const marketPlaceNFTId = marketPlaceNFT?.map((n) => n.id) || [];
-    return marketPlaceNFTId.filter((id) => ownedRookieNFTIDSet.has(id));
-  }, [ownedRookieNFT, marketPlaceNFT]);
+  const listedNFT = useMemo(
+    () => marketPlaceNFT?.filter((nft) => nft.owner === account?.address) || [],
+    [marketPlaceNFT, account],
+  );
 
   return (
     <div className="container mx-auto p-6">
@@ -136,7 +155,9 @@ export function NFTMarketplace() {
                 <CardContent>
                   <div className="flex items-center justify-between mb-4">
                     <Badge variant="secondary">Listed</Badge>
-                    <span className="text-2xl font-bold">{nft.price} SUI</span>
+                    <span className="text-2xl font-bold">
+                      {nft.price / 10 ** 9} SUI
+                    </span>
                   </div>
                   <Button
                     onClick={() => handleBuyNFT(nft.id)}
@@ -181,6 +202,9 @@ export function NFTMarketplace() {
                   </div>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-lg">{nft.name}</CardTitle>
+                    <CardDescription className="break-all text-sm text-muted-foreground">
+                      {nft.id}
+                    </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="flex items-center justify-between mb-4">
@@ -214,7 +238,7 @@ export function NFTMarketplace() {
                               <Input
                                 id="price"
                                 type="number"
-                                step="0.1"
+                                step="0.0001"
                                 placeholder="Enter price in SUI"
                                 value={listingPrice}
                                 onChange={(e) =>
@@ -273,7 +297,9 @@ export function NFTMarketplace() {
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {marketPlaceNFT
-              ?.filter((nft) => listedNFTID.includes(nft.id))
+              ?.filter((nft) =>
+                listedNFT.some((listing) => listing.id === nft.id),
+              )
               .map((nft) => (
                 <Card key={nft.id} className="overflow-hidden">
                   <div className="aspect-square overflow-hidden">
@@ -287,12 +313,16 @@ export function NFTMarketplace() {
                   </div>
                   <CardHeader className="pb-2">
                     <CardTitle className="text-lg">{nft.name}</CardTitle>
-                    <CardDescription>{"i am descr"}</CardDescription>
+                    <CardDescription className="break-all text-sm text-muted-foreground">
+                      {nft.id}
+                    </CardDescription>
                   </CardHeader>
                   <CardContent>
                     <div className="flex items-center justify-between mb-4">
                       <Badge>Listed</Badge>
-                      <span className="text-xl font-bold">{nft.price} SUI</span>
+                      <span className="text-xl font-bold">
+                        {nft.price / 10 ** 9} SUI
+                      </span>
                     </div>
                     <Button
                       onClick={() => handleDelistNFT(nft.id)}
@@ -305,7 +335,7 @@ export function NFTMarketplace() {
                 </Card>
               ))}
           </div>
-          {listedNFTID.length === 0 && (
+          {listedNFT.length === 0 && (
             <div className="text-center py-12">
               <p className="text-muted-foreground">
                 You have no active listings.
