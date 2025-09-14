@@ -33,12 +33,10 @@ import {
   useGetOwnedRookie,
   useListRookieNFT,
 } from "@/hooks/queries/use-rookie";
-import { useQueryClient } from "@tanstack/react-query";
 
 export function NFTMarketplace() {
   const suiClient = useSuiClient();
   const account = useCurrentAccount();
-  const queryClient = useQueryClient();
   const { data: ownedRookieNFT } = useGetOwnedRookie(
     suiClient,
     account?.address,
@@ -47,7 +45,7 @@ export function NFTMarketplace() {
 
   const [listingPrice, setListingPrice] = useState<string>("");
   const [selectedNFT, setSelectedNFT] = useState<NFT | null>(null);
-  const [nft, setNfts] = useState<NFT[]>([]);
+  const [, setNfts] = useState<NFT[]>([]);
 
   const { mutateAsync: listRookieNFT } = useListRookieNFT(suiClient);
   const handleListNFT = async (nftId: string, price: number) => {

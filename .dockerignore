@@ -1,0 +1,70 @@
+# Node modules
+node_modules
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Build outputs
+dist
+build
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Git
+.git
+.gitignore
+
+# Documentation
+README.md
+*.md
+
+# IDE
+.vscode
+.idea
+*.swp
+*.swo
+
+# MacOS
+.DS_Store
+
+# Logs
+logs
+*.log
+
+# Runtime data
+pids
+*.pid
+*.seed
+*.pid.lock
+
+# Coverage directory used by tools like istanbul
+coverage
+
+# Temporary folders
+tmp
+temp
+
+# Move related files (not needed for frontend deployment)
+move/
+
+# Deployment scripts
+deploy.sh
+*.sh
+
+# Docker
+Dockerfile*
+docker-compose*
+
+node_modules
+.git
+dist
+build
+.next
+.cache
+**/*.log
+Dockerfile*

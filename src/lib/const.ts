@@ -6,3 +6,7 @@ export const PUBLISHED_AT =
 
 export const NFT_MARKET_PLACE_ID =
   "0x8ca8e5cce6e667d498c7d0f8657caff8b7d1b69d60603d5d626bd509eb1e3077";
+
+// 投票系統合約地址
+export const VOTING_PACKAGE_ID = "0x547d700b911230635d9754d3308f664f11ecbc220b623210e29ca1193daea0bc";
+export const VOTING_REGISTRY_ID = "0xb5227f0ca9f30a609b83b9046edb21b3f958f6f82b1167103d28decbe2c1dee8";

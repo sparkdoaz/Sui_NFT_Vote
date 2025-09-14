@@ -200,7 +200,7 @@ export const useDelistRookieNFT = (suiClient: SuiClient) => {
 
       return;
     },
-    onSuccess: async (data, { recipient }) => {
+    onSuccess: async (_, { recipient }) => {
       await queryClient.invalidateQueries({
         queryKey: ["marketPlaceNFT"],
       });
@@ -234,9 +234,9 @@ export const useBuyRookieNFT = (suiClient: SuiClient) => {
   return useMutation({
     mutationKey: ["buy Rookie NFT"],
     mutationFn: async ({
-      rookieNFTID,
-      payment,
-      recipient,
+      rookieNFTID: _rookieNFTID,
+      payment: _payment,
+      recipient: _recipient,
     }: {
       rookieNFTID: string;
       payment: bigint;
@@ -250,7 +250,7 @@ export const useBuyRookieNFT = (suiClient: SuiClient) => {
 
       return;
     },
-    onSuccess: async (data, { recipient }) => {
+    onSuccess: async (_, { recipient }) => {
       await queryClient.invalidateQueries({
         queryKey: ["marketPlaceNFT"],
       });
